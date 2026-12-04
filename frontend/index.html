@@ -307,6 +307,16 @@
             </details>
 
             <button class="btn-terracotta btn-lg" id="btn-generate">🔊 Gerar áudio</button>
+
+            <div id="gen-progress-wrap" class="sub-box hidden">
+              <div class="field-row" style="margin-bottom: 8px;">
+                <span id="gen-progress-label" style="font-size: 13px; font-weight: 600;">Preparando síntese...</span>
+                <span id="gen-progress-meta" class="hint-text">0% · 0.0s</span>
+              </div>
+              <div class="progress-track" style="margin-bottom: 0;">
+                <div class="progress-fill" id="gen-progress-fill" style="width: 0%;"></div>
+              </div>
+            </div>
           </div>
 
           <!-- Right column: Result + Examples -->

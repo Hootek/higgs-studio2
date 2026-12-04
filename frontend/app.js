@@ -506,8 +506,32 @@ function setupGenerateUI() {
     if (!text) return toast("Digite um texto para gerar o áudio.", true);
 
     const btn = $("#btn-generate");
+    const progWrap = $("#gen-progress-wrap");
+    const progFill = $("#gen-progress-fill");
+    const progLabel = $("#gen-progress-label");
+    const progMeta = $("#gen-progress-meta");
+
     btn.disabled = true;
     btn.textContent = "⏳ Gerando áudio na GPU...";
+    progWrap.classList.remove("hidden");
+    progFill.style.width = "6%";
+    progLabel.textContent = "Preparando voz e parâmetros...";
+
+    const startedAt = performance.now();
+    const estSeconds = Math.max(4, Math.min(35, text.length / 18));
+    let pct = 6;
+    const progTimer = setInterval(() => {
+      const elapsed = (performance.now() - startedAt) / 1000;
+      const target = Math.min(92, 8 + 84 * (1 - Math.exp(-elapsed / (estSeconds * 0.55))));
+      pct = Math.max(pct, target);
+      progFill.style.width = `${pct.toFixed(0)}%`;
+      progMeta.textContent = `${pct.toFixed(0)}% · ${elapsed.toFixed(1)}s`;
+      if (elapsed > 1.2 && pct < 75) {
+        progLabel.textContent = "Sintetizando fala na GPU...";
+      } else if (pct >= 75) {
+        progLabel.textContent = "Finalizando áudio e efeitos...";
+      }
+    }, 150);
 
     try {
       const fd = new FormData();
@@ -537,6 +561,12 @@ function setupGenerateUI() {
       const res = await api("/api/generate", { method: "POST", body: fd });
       const item = res.item;
 
+      clearInterval(progTimer);
+      const totalSec = ((performance.now() - startedAt) / 1000).toFixed(1);
+      progFill.style.width = "100%";
+      progLabel.textContent = "Áudio concluído!";
+      progMeta.textContent = `100% · ${totalSec}s`;
+
       const streamUrl = `/api/history/${item.id}/audio?format=wav`;
       const wavUrl = `/api/history/${item.id}/audio?format=wav&download=1`;
       const mp3Url = `/api/history/${item.id}/audio?format=mp3&download=1`;
@@ -559,8 +589,11 @@ function setupGenerateUI() {
       toast("Áudio gerado com sucesso!");
       await loadHistory();
     } catch (err) {
+      clearInterval(progTimer);
+      progLabel.textContent = "Falha na geração";
       toast(err.message, true);
     } finally {
+      clearInterval(progTimer);
       btn.disabled = false;
       btn.textContent = "🔊 Gerar áudio";
     }
